@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSI Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-white min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-gray-900 border border-gray-800 p-8 rounded-3xl w-full max-w-sm shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h1 id="title" class="text-2xl font-black text-emerald-400 tracking-tight">TSI Analiz</h1>
+            <button onclick="toggleLang()" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded-lg text-xs font-bold transition">TR / EN</button>
+        </div>
+        
+        <div class="space-y-4">
+            <div>
+                <label id="lbl_theo" class="text-[10px] font-bold uppercase text-gray-500">V_CE(sat_theoretical)</label>
+                <input type="number" id="vtheo" step="0.01" placeholder="0.20" class="w-full bg-gray-950 p-3 rounded-xl border border-gray-700 outline-none focus:border-emerald-500">
+            </div>
+            <div>
+                <label id="lbl_meas" class="text-[10px] font-bold uppercase text-gray-500">V_CE(measured)</label>
+                <input type="number" id="vmeas" step="0.01" placeholder="0.35" class="w-full bg-gray-950 p-3 rounded-xl border border-gray-700 outline-none focus:border-emerald-500">
+            </div>
+            <div>
+                <label id="lbl_temp" class="text-[10px] font-bold uppercase text-gray-500">Sıcaklık (°C)</label>
+                <input type="number" id="temp" step="1" placeholder="25" class="w-full bg-gray-950 p-3 rounded-xl border border-gray-700 outline-none focus:border-emerald-500">
+            </div>
+
+            <button id="btn_calc" onclick="calculate()" class="w-full bg-emerald-600 py-4 rounded-xl font-black hover:bg-emerald-500 transition">HESAPLA</button>
+        </div>
+
+        <div id="result" class="mt-8 text-center border-t border-gray-800 pt-6 hidden">
+            <div id="tsi" class="text-6xl font-black mb-2 text-white">0.00</div>
+            <div id="interpretation" class="text-sm font-bold uppercase tracking-widest"></div>
+        </div>
+    </div>
+
+    <script>
+        let lang = 'tr';
+        const labels = {
+            tr: { title: "TSI Analiz", theo: "V_CE(sat_theoretical)", meas: "V_CE(measured)", temp: "Sıcaklık (°C)", btn: "HESAPLA",
+                ideal: "İDEAL", acc: "KABUL EDİLEBİLİR", warn: "UYARI (KRİTİK)", faulty: "HATALI (PAHALI DİRENÇ)" },
+            en: { title: "TSI Analysis", theo: "V_CE(sat_theoretical)", meas: "V_CE(measured)", temp: "Temperature (°C)", btn: "CALCULATE",
+                ideal: "IDEAL", acc: "ACCEPTABLE", warn: "WARNING (CRITICAL)", faulty: "FAULTY (EXPENSIVE RESISTOR)" }
+        };
+
+        function toggleLang() {
+            lang = lang === 'tr' ? 'en' : 'tr';
+            document.getElementById('title').innerText = labels[lang].title;
+            document.getElementById('lbl_theo').innerText = labels[lang].theo;
+            document.getElementById('lbl_meas').innerText = labels[lang].meas;
+            document.getElementById('lbl_temp').innerText = labels[lang].temp;
+            document.getElementById('btn_calc').innerText = labels[lang].btn;
+            calculate(); 
+        }
+
+        function calculate() {
+            const vtheo = parseFloat(document.getElementById('vtheo').value);
+            const vmeas = parseFloat(document.getElementById('vmeas').value);
+            const temp = parseFloat(document.getElementById('temp').value);
+
+            if (!vtheo || !vmeas || isNaN(temp)) return;
+
+            const eta = Math.max(0.1, 1.0 - ((temp - 25) * 0.005));
+            const score = (vtheo / vmeas) * eta;
+
+            const resDiv = document.getElementById('result');
+            const tsiText = document.getElementById('tsi');
+            const interText = document.getElementById('interpretation');
+
+            resDiv.classList.remove('hidden');
+            tsiText.innerText = score.toFixed(2);
+
+            if (score >= 0.9) { tsiText.className = "text-6xl font-black mb-2 text-emerald-400"; interText.innerText = labels[lang].ideal; }
+            else if (score >= 0.6) { tsiText.className = "text-6xl font-black mb-2 text-yellow-400"; interText.innerText = labels[lang].acc; }
+            else if (score >= 0.3) { tsiText.className = "text-6xl font-black mb-2 text-orange-500"; interText.innerText = labels[lang].warn; }
+            else { tsiText.className = "text-6xl font-black mb-2 text-red-600"; interText.innerText = labels[lang].faulty; }
+        }
+    </script>
+</body>
+</html>
+
